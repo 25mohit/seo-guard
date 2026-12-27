@@ -1,5 +1,7 @@
 # SEONova Guard
 
+**Try a reproducible CI demo:** [Download the v0.1.1 example ZIP](https://github.com/25mohit/seo-guard/releases/download/v0.1.1/seonova-guard-ci-example-v0.1.1-public.zip), extract it, enter `seo-guard-ci-example`, and run `npm ci --ignore-scripts` followed by `npm test` (Node.js 22.12+). The pinned example uses synthetic loopback servers; nine local scenarios passed, including both a broken preview (exit 1) and corrected preview (exit 0). It includes optional GitHub Actions templates, not a published Marketplace action.
+
 **Catch SEO regressions before you deploy.**
 
 SEONova Guard compares the HTML and HTTP signals from known-good routes against a candidate release. It reports observable changes rather than assigning a subjective SEO score.
