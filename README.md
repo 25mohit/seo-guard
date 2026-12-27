@@ -1,5 +1,9 @@
 # SEONova Guard
 
+[![npm version](https://img.shields.io/npm/v/%40seonova%2Fseo-guard)](https://www.npmjs.com/package/@seonova/seo-guard)
+
+**[View / install on npm](https://www.npmjs.com/package/@seonova/seo-guard)** · [Latest GitHub release](https://github.com/25mohit/seo-guard/releases/latest) · [Contribute](#contributing) · [Report an issue](https://github.com/25mohit/seo-guard/issues)
+
 **Try a reproducible CI demo:** [Download the v0.1.1 example ZIP](https://github.com/25mohit/seo-guard/releases/download/v0.1.1/seonova-guard-ci-example-v0.1.1-public.zip), extract it, enter `seo-guard-ci-example`, and run `npm ci --ignore-scripts` followed by `npm test` (Node.js 22.12+). The pinned example uses synthetic loopback servers; nine local scenarios passed, including both a broken preview (exit 1) and corrected preview (exit 0). It includes optional GitHub Actions templates, not a published Marketplace action.
 
 **Catch SEO regressions before you deploy.**
@@ -97,3 +101,15 @@ npm pack --dry-run
 ```
 
 The public API exports `capture`, `compare`, `extractPage` and `validateConfig` with TypeScript declarations. MIT licensed. Initial implementation developed with AI assistance under the repository owner's direction; contributors are encouraged to report reproducible issues and disclose material AI assistance.
+
+## Contributing
+
+First-time and experienced contributors are welcome. Start with the [open issues](https://github.com/25mohit/seo-guard/issues) and [open pull requests](https://github.com/25mohit/seo-guard/pulls) to avoid duplicating work. Issues marked **good first issue** or **help wanted** are useful starting points when available.
+
+**Where to help:** Reproducible HTML/HTTP regression cases; CLI reliability and error handling; deterministic test fixtures; documentation and CI integration examples.
+
+1. Read [CONTRIBUTING.md](CONTRIBUTING.md) and fork the repository from `master`.
+2. Reproduce the issue locally, or explain your proposed improvement and how to test it. For larger changes, discuss the scope first.
+3. Open a focused PR targeting `master`, with relevant tests and concise verification evidence. Note any limitations and disclose material AI assistance.
+
+If you would like to collaborate on a task, describe the part you can contribute in the relevant issue. Agree on the scope with your collaborator, credit actual shared work using GitHub's [co-author guidance](https://docs.github.com/en/pull-requests/how-tos/commit-changes/creating-a-commit-with-multiple-authors), and keep reviews constructive. Use synthetic or explicitly authorized test URLs; never embed private metadata or credentials.
