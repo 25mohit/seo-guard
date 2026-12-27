@@ -1,0 +1,51 @@
+{
+  "name": "@seonova/seo-guard",
+  "version": "0.1.0",
+  "description": "Catch SEO regressions before you deploy. Local-first URL snapshots and CI comparisons.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "bin": {
+    "seo-guard": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepack": "npm run test"
+  },
+  "keywords": [
+    "seo",
+    "regression-testing",
+    "nextjs",
+    "ci",
+    "canonical",
+    "sitemap"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/25mohit/seo-guard.git"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.3.0",
+    "parse5": "^8.1.1",
+    "robots-parser": "^3.1.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.3"
+  }
+}
