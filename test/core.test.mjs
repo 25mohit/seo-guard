@@ -38,6 +38,13 @@ test('missing route is not silently interpreted as SEO pass',()=>{
  const b=snap(parse(html()));
  assert.equal(compare(b,{...b,pages:[]}).findings[0].code,'MISSING_CAPTURE');
 });
+test('empty baseline and duplicate route paths are rejected',()=>{
+ const b=snap(parse(html()));
+ assert.throws(()=>compare({...b,pages:[]},b),/no routes/);
+ assert.throws(()=>compare(b,{...b,pages:[b.pages[0],b.pages[0]]}),/duplicate route path/);
+ assert.throws(()=>compare({...b,pages:[b.pages[0],b.pages[0]]},b),/duplicate route path/);
+ assert.equal(compare(b,b).findings.length,0);
+});
 test('bound response size and refuse cross-origin redirects; only requested URLs fetched',async t=>{
  const called=[];
  t.mock.method(globalThis,'fetch',async (url)=>{
