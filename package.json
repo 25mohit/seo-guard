@@ -1,7 +1,7 @@
 {
   "name": "@seonova/seo-guard",
-  "version": "0.1.0",
-  "description": "Catch SEO regressions before you deploy. Local-first URL snapshots and CI comparisons.",
+  "version": "0.1.1",
+  "description": "Local-first SEO regression testing for CI: compare HTML, HTTP, canonical, noindex, sitemap and structured data before deploying.",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -47,5 +47,9 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "typescript": "^5.9.3"
+  },
+  "homepage": "https://github.com/25mohit/seo-guard#readme",
+  "bugs": {
+    "url": "https://github.com/25mohit/seo-guard/issues"
   }
 }

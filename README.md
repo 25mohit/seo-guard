@@ -4,14 +4,15 @@
 
 SEONova Guard compares the HTML and HTTP signals from known-good routes against a candidate release. It reports observable changes rather than assigning a subjective SEO score.
 
-> Initial development release (0.1.0), [available on npm](https://www.npmjs.com/package/@seonova/seo-guard).
+> Available on [npm](https://www.npmjs.com/package/@seonova/seo-guard). Open source, MIT licensed, no account or API key required.
 
 ## Quick start
 
-Requires Node.js 22.12 or newer.
+Requires Node.js 22.12 or newer. Install as a development dependency in the project you wish to check. The package is a command-line tool; it fetches only the explicit URLs you configure, so it can complement an existing deployment or test pipeline.
 
 ```sh
 npm install -D @seonova/seo-guard
+npx seo-guard --version
 npx seo-guard init --origin https://example.com
 ```
 
@@ -29,7 +30,7 @@ Edit `seo-guard.json` to list important routes (not only the home page):
 }
 ```
 
-Capture production once and then compare a preview:
+Capture a known-good production baseline, then compare a preview after deployment (replace the example hosts with URLs you own or are authorized to test):
 
 ```sh
 npx seo-guard baseline --output .seo-guard/baseline.json
@@ -63,6 +64,10 @@ Actual output depends on captured evidence. The command does not change your sou
 | Sitemap | Reports removed URL-set entries, if configured |
 
 Exit codes: **0** no blocking regression, **1** blocking regression, **2** input or incomplete capture. Add `--fail-on-warning` for stricter CI. Use `--json` for structured results or `--output current.json` to save the current snapshot. Offline comparisons use `seo-guard compare --baseline baseline.json --current current.json`.
+
+## Integrating SEONova Guard with other SEO work
+
+This library detects changes between two explicit snapshots. It does not replace a full website audit: use your usual crawl and indexability tools to select meaningful routes, then use Guard in CI to catch regressions before releasing. See the [SEONova free SEO tools](https://seonova.io/tools) for complementary checks, and report reproducible CLI issues in the [GitHub issue tracker](https://github.com/25mohit/seo-guard/issues).
 
 ## CI integration
 

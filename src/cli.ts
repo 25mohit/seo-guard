@@ -17,7 +17,7 @@ const read=async<T>(p:string):Promise<T>=>JSON.parse(await readFile(p,'utf8')) a
 async function main(){
   const [cmd,...args]=process.argv.slice(2);
   if(!cmd||cmd==='--help'||cmd==='help'){console.log(help);return}
-  if(cmd==='--version'){console.log('0.1.0');return}
+  if(cmd==='--version'){const manifest=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8')) as {version:string};console.log(manifest.version);return}
   const {values}=parseArgs({args,options:{origin:{type:'string'},config:{type:'string',default:'seo-guard.json'},baseline:{type:'string',default:'.seo-guard/baseline.json'},current:{type:'string'},output:{type:'string'},json:{type:'boolean'},'allow-preview-noindex':{type:'boolean'},'fail-on-warning':{type:'boolean'}}});
   if(cmd==='init'){
     if(!values.origin)throw new Error('init requires --origin');

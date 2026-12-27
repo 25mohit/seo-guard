@@ -1,0 +1,41 @@
+name: Publish npm release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Exact version in package.json to publish (e.g. 0.1.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == '25mohit/seo-guard' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+      - name: Verify release identity
+        env:
+          EXPECTED_VERSION: ${{ inputs.version }}
+        run: |
+          node -e 'const {name, version} = require("./package.json"); if (name !== "@seonova/seo-guard" || version !== process.env.EXPECTED_VERSION) { console.error("Release name/version mismatch"); process.exit(1); }'
+          npm --version
+      - run: npm ci
+      - run: npm test
+      - run: npm audit --omit=dev
+      - run: npm publish --access public

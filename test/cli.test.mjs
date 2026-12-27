@@ -21,3 +21,10 @@ test('CLI regression exit codes and JSON output',async()=>{
  await writeFile(current,JSON.stringify({...make(),pages:[]}));assert.equal(call('compare','--baseline',baseline,'--current',current).status,2);
  }finally{await rm(dir,{recursive:true,force:true})}
 });
+
+test('CLI version matches package metadata',async()=>{
+ const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
+ const result=call('--version');
+ assert.equal(result.status,0);
+ assert.equal(result.stdout.trim(),pkg.version);
+});
