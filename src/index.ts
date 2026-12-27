@@ -209,6 +209,11 @@ export async function capture(config:Config):Promise<Snapshot>{
 const eq=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 export function compare(base:Snapshot,current:Snapshot,options:{allowPreviewNoindex?:boolean}={}):Comparison {
   if(base.version!==1||current.version!==1||!Array.isArray(base.pages)||!Array.isArray(current.pages))throw new Error('Unsupported snapshot format');
+  if(!base.pages.length)throw new Error('Invalid baseline snapshot: it contains no routes; recapture the baseline with at least one path');
+  for(const [name,snap] of [['baseline',base],['current',current]] as const){
+    const seen=new Set<string>();
+    for(const p of snap.pages){if(seen.has(p.path))throw new Error('Invalid '+name+' snapshot: duplicate route path '+p.path+'; keep one entry per path');seen.add(p.path)}
+  }
   const findings:Finding[]=[];
   function issue(path:string,code:string,severity:Finding['severity'],before:unknown,after:unknown,message:string){findings.push({path,code,severity,before,after,message})}
   const currentPages=new Map(current.pages.map(p=>[p.path,p]));
