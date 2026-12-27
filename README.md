@@ -4,7 +4,7 @@
 
 SEONova Guard compares the HTML and HTTP signals from known-good routes against a candidate release. It reports observable changes rather than assigning a subjective SEO score.
 
-> Initial development release (0.1.0). Package publishing and scope ownership must be verified before the npm installation below is available.
+> Initial development release (0.1.0), [available on npm](https://www.npmjs.com/package/@seonova/seo-guard).
 
 ## Quick start
 
