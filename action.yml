@@ -1,0 +1,41 @@
+name: 'SEONova Guard - SEO Regression Check'
+description: 'Compare a deployed preview with a known-good SEO snapshot and fail CI on blocking regressions.'
+branding:
+  icon: 'shield'
+  color: 'green'
+inputs:
+  origin:
+    description: 'HTTP(S) origin of the deployed site you are authorized to check.'
+    required: true
+  config:
+    description: 'Path to the route configuration under the checked-out workspace.'
+    default: 'seo-guard.json'
+  baseline:
+    description: 'Path to the reviewed baseline JSON under the checked-out workspace.'
+    default: '.seo-guard/baseline.json'
+  allow-preview-noindex:
+    description: 'Set true only for a deliberately noindexed preview on a different origin.'
+    default: 'false'
+  fail-on-warning:
+    description: 'Set true to fail CI on warnings as well as errors.'
+    default: 'false'
+runs:
+  using: 'composite'
+  steps:
+    - name: Install locked Guard dependencies and build
+      shell: bash
+      env:
+        ACTION_DIR: ${{ github.action_path }}
+      run: |
+        npm ci --prefix "$ACTION_DIR" --include=dev --ignore-scripts --no-audit --no-fund
+        npm run build --prefix "$ACTION_DIR"
+    - name: Check SEO regression
+      shell: bash
+      env:
+        ACTION_DIR: ${{ github.action_path }}
+        GUARD_ORIGIN: ${{ inputs.origin }}
+        GUARD_CONFIG: ${{ inputs.config }}
+        GUARD_BASELINE: ${{ inputs.baseline }}
+        GUARD_ALLOW_PREVIEW_NOINDEX: ${{ inputs.allow-preview-noindex }}
+        GUARD_FAIL_ON_WARNING: ${{ inputs.fail-on-warning }}
+      run: node "$ACTION_DIR/action/run.mjs"

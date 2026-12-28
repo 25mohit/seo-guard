@@ -113,3 +113,24 @@ First-time and experienced contributors are welcome. Start with the [open issues
 3. Open a focused PR targeting `master`, with relevant tests and concise verification evidence. Note any limitations and disclose material AI assistance.
 
 If you would like to collaborate on a task, describe the part you can contribute in the relevant issue. Agree on the scope with your collaborator, credit actual shared work using GitHub's [co-author guidance](https://docs.github.com/en/pull-requests/how-tos/commit-changes/creating-a-commit-with-multiple-authors), and keep reviews constructive. Use synthetic or explicitly authorized test URLs; never embed private metadata or credentials.
+
+## Reusable GitHub Action
+
+The repository also contains a composite action, **SEONova Guard - SEO Regression Check**. It builds the exact source at the action ref using its lockfile, so it does not republish or implicitly install a newer CLI release. Use a reviewed immutable commit SHA instead of the placeholder below.
+
+Prerequisites: a checked-out project, Node.js 22.12+ and npm on a runner with Bash (Linux or macOS), a deployed authorized site, a reviewed baseline and route configuration in the project workspace.
+
+```yaml
+- name: Compare the deployed preview
+  uses: 25mohit/seo-guard@<reviewed-action-commit-sha>
+  with:
+    origin: https://preview.example.com
+    config: seo-guard.json
+    baseline: .seo-guard/baseline.json
+    allow-preview-noindex: 'false'
+    fail-on-warning: 'false'
+```
+
+The action preserves the CLI's pass/fail behavior (exit 0/1/2). It sends no credentials and requires no GitHub write permissions. Both JSON input files must resolve to regular files inside the calling workspace. The origin must be HTTP(S) without credentials, a path, query or fragment. No output file or baseline is overwritten. The preview-noindex allowance is intentionally explicit; it does not hide canonical changes and a same-origin check cannot use it. Keep `allowPreviewNoindex` disabled in the config unless intended as well.
+
+Run this only in a trusted workflow with the narrowest permissions and explicitly authorized target URLs. Do not pass untrusted PR text as an origin or use `pull_request_target` to check out and execute untrusted code. Guard output can contain metadata from the checked public pages; avoid URLs with secrets, private routes, or snapshots of sensitive content. The action is not yet listed in GitHub Marketplace.
