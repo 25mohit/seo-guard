@@ -1,0 +1,81 @@
+name: Smoke test composite action
+on:
+  push:
+    branches: [master, ci/action-smoke]
+  pull_request:
+    paths:
+      - 'action.yml'
+      - 'action/**'
+      - 'src/**'
+      - 'package*.json'
+      - '.github/workflows/action-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Start synthetic sites and capture baseline
+        shell: bash
+        run: |
+          mkdir -p .guard-action-smoke
+          cat > .guard-action-smoke/server.mjs <<'JS'
+          import { createServer } from 'node:http';
+          const html = '<!doctype html><title>Home</title><meta name="description" content="Hello"><link rel="canonical" href="https://example.com/"><h1>Home</h1>';
+          for (const [port, suffix] of [[32181, ''], [32182, ''], [32183, '<meta name="robots" content="noindex">']]) {
+            createServer((_, res) => {
+              res.writeHead(200, { 'Content-Type': 'text/html' });
+              res.end(html + suffix);
+            }).listen(port, '127.0.0.1');
+          }
+          JS
+          node .guard-action-smoke/server.mjs > .guard-action-smoke/server.log 2>&1 &
+          echo $! > .guard-action-smoke/server.pid
+          for port in 32181 32182 32183; do
+            curl --fail --silent --show-error --retry 10 --retry-connrefused "http://127.0.0.1:$port/" > /dev/null
+          done
+          printf '%s\n' '{"origin":"http://127.0.0.1:32181","paths":["/"],"timeoutMs":5000}' > .guard-action-smoke/config.json
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+          node dist/cli.js baseline --config .guard-action-smoke/config.json --output .guard-action-smoke/baseline.json
+      - name: Clean preview passes
+        uses: ./
+        with:
+          origin: http://127.0.0.1:32182
+          config: .guard-action-smoke/config.json
+          baseline: .guard-action-smoke/baseline.json
+      - name: Broken preview fails
+        id: broken
+        continue-on-error: true
+        uses: ./
+        with:
+          origin: http://127.0.0.1:32183
+          config: .guard-action-smoke/config.json
+          baseline: .guard-action-smoke/baseline.json
+      - name: Verify broken preview was rejected
+        if: always()
+        shell: bash
+        env:
+          BROKEN_OUTCOME: ${{ steps.broken.outcome }}
+        run: |
+          test "$BROKEN_OUTCOME" = failure
+          # Verify that the failure was specifically a new noindex regression (exit 1).
+          set +e
+          GUARD_ORIGIN=http://127.0.0.1:32183 GUARD_CONFIG=.guard-action-smoke/config.json GUARD_BASELINE=.guard-action-smoke/baseline.json node action/run.mjs > .guard-action-smoke/broken.log 2>&1
+          result=$?
+          set -e
+          test "$result" = 1
+          grep -q NEW_NOINDEX .guard-action-smoke/broken.log
+      - name: Stop synthetic sites
+        if: always()
+        shell: bash
+        run: |
+          if test -f .guard-action-smoke/server.pid; then
+            kill "$(cat .guard-action-smoke/server.pid)" || true
+          fi
