@@ -90,7 +90,7 @@ Store the approved baseline as a CI artifact or commit it only after inspecting 
 
 ## Limitations
 
-This first release gets explicit routes and optional robots.txt and a single XML sitemap URL set. It works with server-rendered Next.js output and other HTTP sites, not framework source analysis. It does not run JavaScript or evaluate actual browser-rendered content, crawl arbitrary links, follow sitemap indexes, authenticate protected previews, map issues back to source files, fully validate Schema.org vocabulary, or determine Google indexing/ranking. Preview canonical policy is intentionally strict. More sophisticated environment policies, sitemap-index support and source diagnostics are future work.
+This first release gets explicit routes and optional robots.txt and a single XML sitemap URL set. A sitemap with a malformed or non-absolute HTTP(S) location yields an incomplete capture and a `SITEMAP_INCOMPLETE` comparison error. It works with server-rendered Next.js output and other HTTP sites, not framework source analysis. It does not run JavaScript or evaluate actual browser-rendered content, crawl arbitrary links, follow sitemap indexes, authenticate protected previews, map issues back to source files, fully validate Schema.org vocabulary, or determine Google indexing/ranking. Preview canonical policy is intentionally strict. More sophisticated environment policies, sitemap-index support and source diagnostics are future work.
 
 ## Development
 

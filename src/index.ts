@@ -189,7 +189,14 @@ export async function capture(config:Config):Promise<Snapshot>{
       const parsed=new XMLParser({ignoreAttributes:true,parseTagValue:false,processEntities:false}).parse(html);
       if(!parsed.urlset)throw new Error('Only a single URL-set sitemap is supported in this release');
       const entries=parsed.urlset.url??[];const list=Array.isArray(entries)?entries:[entries];
-      const urls:string[]=list.map((e:{loc?:unknown})=>{if(typeof e.loc!=='string'||!e.loc.trim())throw new Error('Invalid sitemap URL');return normalizedUrl(e.loc.trim(),url,c.origin,true)});
+      const urls:string[]=list.map((entry:{loc?:unknown}, index:number)=>{
+        const loc=typeof entry?.loc==='string'?entry.loc.trim():'';
+        const normalized=normalizedUrl(loc,url,c.origin,true);
+        if(!/^https?:\/\//i.test(loc)||normalized.startsWith('INVALID:')){
+          throw new Error(`Invalid sitemap <loc> at entry ${index+1}: expected an absolute HTTP(S) URL`);
+        }
+        return normalized;
+      });
       snapshot.sitemap={urls:sorted(urls)};
     }catch(e){snapshot.sitemap={urls:[],error:e instanceof Error?e.message:String(e)}}
   }
@@ -205,6 +212,11 @@ export async function capture(config:Config):Promise<Snapshot>{
     }catch(e){snapshot.robots={blocked:[],error:e instanceof Error?e.message:String(e)}}
   }
   return snapshot;
+}
+function sitemapError(sitemap: Snapshot['sitemap']): string | null {
+  if(sitemap?.error)return sitemap.error;
+  if(sitemap?.urls.some(url=>url.startsWith('INVALID:')))return 'Snapshot contains an invalid sitemap <loc>; correct the sitemap and capture it again';
+  return null;
 }
 const eq=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 export function compare(base:Snapshot,current:Snapshot,options:{allowPreviewNoindex?:boolean}={}):Comparison {
@@ -241,7 +253,8 @@ export function compare(base:Snapshot,current:Snapshot,options:{allowPreviewNoin
     else if(c.noindex&&!options.allowPreviewNoindex)issue(c.path,'NEW_ROUTE_NOINDEX','error',null,true,'New route has noindex; remove from monitored routes if intentional');
   }
   if(base.sitemap||current.sitemap){
-    if(!base.sitemap||!current.sitemap||base.sitemap.error||current.sitemap.error)issue('/sitemap','SITEMAP_INCOMPLETE','error',base.sitemap?.error??null,current.sitemap?.error??null,'Unable to compare both sitemap URL sets');
+    const baseError=sitemapError(base.sitemap), currentError=sitemapError(current.sitemap);
+    if(!base.sitemap||!current.sitemap||baseError||currentError)issue('/sitemap','SITEMAP_INCOMPLETE','error',baseError,currentError,'Unable to compare both sitemap URL sets');
     else{const pathFor=(raw:string)=>{try{const u=new URL(raw);return [base.origin,current.origin].includes(u.origin)?u.pathname+u.search:raw}catch{return raw}};const now=new Set(current.sitemap.urls.map(pathFor));for(const url of base.sitemap.urls)if(!now.has(pathFor(url)))issue(url,'SITEMAP_REMOVED','warning',true,false,'URL removed from sitemap')}
   }
   if(base.robots||current.robots){
