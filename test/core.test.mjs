@@ -65,6 +65,8 @@ test('sitemap removal and malformed XML surface in comparison',async t=>{
  const c={...b,sitemap:{urls:[]}};
  assert.ok(compare(b,c).findings.some(f=>f.code==='SITEMAP_REMOVED'));
  assert.ok(compare(b,{...c,sitemap:{urls:[],error:'bad xml'}}).findings.some(f=>f.code==='SITEMAP_INCOMPLETE'));
+ const invalid={...b,sitemap:{urls:['INVALID:ftp://example.invalid/file']}};
+ assert.ok(compare(invalid,invalid).findings.some(f=>f.code==='SITEMAP_INCOMPLETE' && f.severity==='error'));
 });
 test('robots.txt blocking is separate from noindex exception',async t=>{
  let block=false;
@@ -74,4 +76,21 @@ test('robots.txt blocking is separate from noindex exception',async t=>{
  block=true;const after=await capture(config);
  assert.deepEqual(before.robots.blocked,[]);assert.deepEqual(after.robots.blocked,['/private']);
  assert.equal(compare(before,after,{allowPreviewNoindex:true}).errors,1);
+});
+
+test('invalid sitemap locations produce incomplete comparisons', async t => {
+ for (const loc of ['http://[broken', 'ftp://example.invalid/file', '/relative']) {
+  await t.test(loc, async t => {
+   t.mock.method(globalThis, 'fetch', async url => new Response(
+    url.endsWith('sitemap.xml') ? `<urlset><url><loc>${loc}</loc></url></urlset>` : html(),
+    {headers: {'content-type': url.endsWith('sitemap.xml') ? 'application/xml' : 'text/html'}},
+   ));
+   const config = {origin: production, paths: ['/'], sitemap: '/sitemap.xml'};
+   const base = await capture(config);
+   const current = await capture(config);
+   assert.deepEqual(current.sitemap.urls, []);
+   assert.match(current.sitemap.error, /entry 1.*absolute HTTP\(S\) URL/i);
+   assert.ok(compare(base, current).findings.some(f => f.code === 'SITEMAP_INCOMPLETE' && f.severity === 'error'));
+  });
+ }
 });
