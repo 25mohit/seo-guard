@@ -137,14 +137,8 @@ Run this only in a trusted workflow with the narrowest permissions and explicitl
 
 ## Contributors
 
-Thank you to the contributors whose pull requests have been merged into this project. Select a card to visit their GitHub profile.
+Thank you to everyone who has contributed to this project!
 
-<table>
-  <tr>
-    <td align="center"><a href="https://github.com/rajumuke-dev"><img src="https://avatars.githubusercontent.com/u/51832944?v=4&amp;s=160" width="80" height="80" alt="rajumuke-dev"/><br/><strong>@rajumuke-dev</strong></a><br/><a href="https://github.com/25mohit/seo-guard/pull/3">PR #3</a></td>
-    <td align="center"><a href="https://github.com/shi1720"><img src="https://avatars.githubusercontent.com/u/162955781?v=4&amp;s=160" width="80" height="80" alt="shi1720"/><br/><strong>@shi1720</strong></a><br/><a href="https://github.com/25mohit/seo-guard/pull/6">PR #6</a></td>
-    <td align="center"><a href="https://github.com/yoursexybhavya"><img src="https://avatars.githubusercontent.com/u/287901446?v=4&amp;s=160" width="80" height="80" alt="yoursexybhavya"/><br/><strong>@yoursexybhavya</strong></a><br/><a href="https://github.com/25mohit/seo-guard/pull/10">PR #10</a></td>
-  </tr>
-</table>
+[![GitHub contributors](https://contrib.rocks/image?repo=25mohit/seo-guard)](https://github.com/25mohit/seo-guard/graphs/contributors)
 
 Want to contribute? See [open issues](https://github.com/25mohit/seo-guard/issues) and [CONTRIBUTING.md](CONTRIBUTING.md).
