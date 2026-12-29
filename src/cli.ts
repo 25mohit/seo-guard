@@ -1,8 +1,38 @@
 #!/usr/bin/env node
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { readFile, writeFile, mkdir, realpath, stat } from 'node:fs/promises';
+import { basename, dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { capture, compare, validateConfig, type Config, type Snapshot } from './index.js';
+
+async function assertDistinctOutputPath(baselinePath: string, outputPath: string): Promise<void> {
+  const baseReal = await realpath(baselinePath);
+  const resolvedBase = resolve(baselinePath);
+  const resolvedOut = resolve(outputPath);
+  if (resolvedOut === resolvedBase || resolvedOut === baseReal) {
+    throw new Error(`--output path must not overwrite baseline: ${outputPath}`);
+  }
+  const baseStat = await stat(baseReal);
+  try {
+    const outReal = await realpath(outputPath);
+    if (outReal === baseReal) {
+      throw new Error(`--output path must not overwrite baseline: ${outputPath}`);
+    }
+    const outStat = await stat(outReal);
+    if (outStat.dev === baseStat.dev && outStat.ino === baseStat.ino) {
+      throw new Error(`--output path must not overwrite baseline (same file): ${outputPath}`);
+    }
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
+    try {
+      const parentReal = await realpath(dirname(outputPath));
+      if (resolve(parentReal, basename(outputPath)) === baseReal) {
+        throw new Error(`--output path must not overwrite baseline: ${outputPath}`);
+      }
+    } catch (parentErr) {
+      if ((parentErr as NodeJS.ErrnoException).code !== 'ENOENT') throw parentErr;
+    }
+  }
+}
 
 const help = `seo-guard <init|baseline|check|compare> [options]
   init --origin https://example.com
@@ -35,6 +65,7 @@ async function main(){
   }
   if(cmd!=='check'&&cmd!=='compare')throw new Error('Unknown command: '+cmd);
   const base=await read<Snapshot>(baseline);
+  if(values.output)await assertDistinctOutputPath(baseline,values.output);
   let current:Snapshot;let allow=!!values['allow-preview-noindex'];
   if(cmd==='compare'){
     if(!values.current)throw new Error('compare requires --current');
@@ -45,7 +76,7 @@ async function main(){
   }
   if(allow&&base.origin===current.origin)throw new Error('Preview noindex exception requires a different origin from baseline');
   const result=compare(base,current,{allowPreviewNoindex:allow});
-  if(values.output){await mkdir(dirname(values.output),{recursive:true});await writeFile(values.output,JSON.stringify(current,null,2)+'\n')}
+  if(values.output){await assertDistinctOutputPath(baseline,values.output);await mkdir(dirname(values.output),{recursive:true});await writeFile(values.output,JSON.stringify(current,null,2)+'\n')}
   if(values.json)console.log(JSON.stringify(result,null,2));
   else{
     for(const f of result.findings)console.log(f.severity.toUpperCase()+' '+f.code+' '+f.path+': '+f.message+'\n  '+JSON.stringify(f.before)+' → '+JSON.stringify(f.after));
