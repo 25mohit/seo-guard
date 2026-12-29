@@ -134,3 +134,11 @@ Prerequisites: a checked-out project, Node.js 22.12+ and npm on a runner with Ba
 The action preserves the CLI's pass/fail behavior (exit 0/1/2). It sends no credentials and requires no GitHub write permissions. Both JSON input files must resolve to regular files inside the calling workspace. The origin must be HTTP(S) without credentials, a path, query or fragment. No output file or baseline is overwritten. The preview-noindex allowance is intentionally explicit; it does not hide canonical changes and a same-origin check cannot use it. Keep `allowPreviewNoindex` disabled in the config unless intended as well.
 
 Run this only in a trusted workflow with the narrowest permissions and explicitly authorized target URLs. Do not pass untrusted PR text as an origin or use `pull_request_target` to check out and execute untrusted code. Guard output can contain metadata from the checked public pages; avoid URLs with secrets, private routes, or snapshots of sensitive content. The action is not yet listed in GitHub Marketplace.
+
+## Contributors
+
+Thank you to everyone who has contributed to this project!
+
+[![GitHub contributors](https://contrib.rocks/image?repo=25mohit/seo-guard)](https://github.com/25mohit/seo-guard/graphs/contributors)
+
+Want to contribute? See [open issues](https://github.com/25mohit/seo-guard/issues) and [CONTRIBUTING.md](CONTRIBUTING.md).
