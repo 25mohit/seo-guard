@@ -57,6 +57,23 @@ export function validateConfig(c: Config): Required<Pick<Config,'origin'|'paths'
     ...(c.sitemap !== undefined ? {sitemap:pathAt(c.sitemap,origin)} : {}),
     ...(c.robots !== undefined ? {robots:pathAt(c.robots,origin)} : {})};
 }
+const XML_PREDEFINED_ENTITIES: Record<string, string> = {amp: '&', lt: '<', gt: '>', quot: '"', apos: "'"};
+function decodeXmlCharacterReferences(value: string): string {
+  return value.replace(/&(#(?:x[0-9a-fA-F]+|\d+)|[A-Za-z][A-Za-z0-9._-]*);/g, (reference, body: string) => {
+    if (!body.startsWith('#')) {
+      const decoded = XML_PREDEFINED_ENTITIES[body];
+      if (decoded === undefined) throw new Error('Unsupported XML entity reference in sitemap <loc>: &' + body + ';');
+      return decoded;
+    }
+    const codePoint = body[1] === 'x' ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+    const valid = codePoint === 0x9 || codePoint === 0xa || codePoint === 0xd
+      || (codePoint >= 0x20 && codePoint <= 0xd7ff)
+      || (codePoint >= 0xe000 && codePoint <= 0xfffd)
+      || (codePoint >= 0x10000 && codePoint <= 0x10ffff);
+    if (!valid) throw new Error('Invalid XML character reference in sitemap <loc>: ' + reference);
+    return String.fromCodePoint(codePoint);
+  });
+}
 function normalizedUrl(value: string, at: string, ownOrigin: string, keepOrigin = false): string {
   try {
     if (!value.trim()) return 'INVALID:empty';
@@ -190,7 +207,7 @@ export async function capture(config:Config):Promise<Snapshot>{
       if(!parsed.urlset)throw new Error('Only a single URL-set sitemap is supported in this release');
       const entries=parsed.urlset.url??[];const list=Array.isArray(entries)?entries:[entries];
       const urls:string[]=list.map((entry:{loc?:unknown}, index:number)=>{
-        const loc=typeof entry?.loc==='string'?entry.loc.trim():'';
+        const loc=typeof entry?.loc==='string'?decodeXmlCharacterReferences(entry.loc).trim():'';
         const normalized=normalizedUrl(loc,url,c.origin,true);
         if(!/^https?:\/\//i.test(loc)||normalized.startsWith('INVALID:')){
           throw new Error(`Invalid sitemap <loc> at entry ${index+1}: expected an absolute HTTP(S) URL`);
