@@ -94,3 +94,53 @@ test('invalid sitemap locations produce incomplete comparisons', async t => {
   });
  }
 });
+test('sitemap XML character references decode exactly once before comparison', async t => {
+  for (const encoding of ['&amp;', '&#38;', '&#x26;']) {
+    await t.test(encoding, async t => {
+      t.mock.method(globalThis, 'fetch', async url => new Response(
+        url.endsWith('sitemap.xml')
+          ? '<urlset><url><loc>https://example.com/search?q=cat' + encoding + 'sort=asc</loc></url></urlset>'
+          : html(),
+        {headers: {'content-type': url.endsWith('sitemap.xml') ? 'application/xml' : 'text/html'}},
+      ));
+      const snapshot = await capture({origin: production, paths: ['/'], sitemap: '/sitemap.xml'});
+      assert.deepEqual(snapshot.sitemap.urls, ['https://example.com/search?q=cat&sort=asc']);
+      assert.ok(!compare(snapshot, snapshot).findings.some(f => f.code === 'SITEMAP_REMOVED'));
+    });
+  }
+});
+test('sitemap decoding preserves percent-encoding and single-parameter URLs', async t => {
+  const cases = [
+    ['https://example.com/search?q=cat', 'https://example.com/search?q=cat'],
+    ['https://example.com/search?q=a%26b&amp;sort=asc', 'https://example.com/search?q=a%26b&sort=asc'],
+    ['https://example.com/search?q=cat&amp;amp;sort=asc', 'https://example.com/search?q=cat&amp;sort=asc'],
+  ];
+  for (const [loc, expected] of cases) {
+    await t.test(loc, async t => {
+      t.mock.method(globalThis, 'fetch', async url => new Response(
+        url.endsWith('sitemap.xml') ? '<urlset><url><loc>' + loc + '</loc></url></urlset>' : html(),
+        {headers: {'content-type': url.endsWith('sitemap.xml') ? 'application/xml' : 'text/html'}},
+      ));
+      const snapshot = await capture({origin: production, paths: ['/'], sitemap: '/sitemap.xml'});
+      assert.deepEqual(snapshot.sitemap.urls, [expected]);
+    });
+  }
+});
+test('sitemap custom entities and DTD declarations are still rejected', async t => {
+  const cases = [
+    '<urlset><url><loc>https://example.com/search?q=cat&custom;sort=asc</loc></url></urlset>',
+    '<!DOCTYPE urlset [<!ENTITY custom "sort=asc">]>'
+      + '<urlset><url><loc>https://example.com/search?q=cat&custom;</loc></url></urlset>',
+  ];
+  for (const sitemap of cases) {
+    await t.test(sitemap, async t => {
+      t.mock.method(globalThis, 'fetch', async url => new Response(
+        url.endsWith('sitemap.xml') ? sitemap : html(),
+        {headers: {'content-type': url.endsWith('sitemap.xml') ? 'application/xml' : 'text/html'}},
+      ));
+      const snapshot = await capture({origin: production, paths: ['/'], sitemap: '/sitemap.xml'});
+      assert.deepEqual(snapshot.sitemap.urls, []);
+      assert.ok(snapshot.sitemap.error);
+    });
+  }
+});
