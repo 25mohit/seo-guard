@@ -105,12 +105,26 @@ export function extractPage(html: string, opts: {origin:string; path:string; sta
   const linkRel=(el:Element,rel:string)=>(attr(el,'rel')??'').toLowerCase().split(/\s+/).includes(rel);
   const meta=(name:string)=>tags('meta').find(e=>(attr(e,'name')??'').toLowerCase()===name);
   const content=(el:Element|undefined)=>el?clean(attr(el,'content')):'';
+  // Resolve relative canonical and hreflang URLs against the first base[href].
+  // Fall back to the final response URL when the base URL is invalid.
+  let effectiveBase = at;
+  const baseElement = tags('base').find(el => attr(el, 'href') !== undefined);
+  if (baseElement) {
+    try {
+      const candidate = new URL(attr(baseElement, 'href')!, at);
+      if (candidate.protocol === 'http:' || candidate.protocol === 'https:') {
+        effectiveBase = candidate.href;
+      }
+    } catch {
+      // Keep the final response URL as the fallback.
+    }
+  }
   p.status=opts.status; p.finalPath=normalizedUrl(at,at,opts.origin); p.redirects=opts.redirects??[];
   p.contentType=opts.headers?.get('content-type')??'text/html';
   const title=tags('title')[0];p.title=title?clean(textOf(title)):'';
   p.description=content(meta('description'));
   p.ogTitle=content(tags('meta').find(e=>attr(e,'property')==='og:title'));
-  p.canonical=sorted(tags('link').filter(e=>linkRel(e,'canonical')).map(e=>normalizedUrl(attr(e,'href')??'',at,opts.origin,true)));
+    p.canonical=sorted(tags('link').filter(e=>linkRel(e,'canonical')).map(e=>normalizedUrl(attr(e,'href')??'',effectiveBase,opts.origin,true)));
   const robotMeta=tags('meta').filter(e=>['robots','googlebot'].includes((attr(e,'name')??'').toLowerCase())).map(e=>attr(e,'content')??'');
   const header = opts.headers?.get('x-robots-tag')??'';
   // Respect Googlebot and generic directives; do not interpret an explicitly unrelated agent as Googlebot.
@@ -127,7 +141,7 @@ export function extractPage(html: string, opts: {origin:string; path:string; sta
   const langs=new Map<string,string[]>();
   for(const el of tags('link')){
     if(!linkRel(el,'alternate')||!attr(el,'hreflang')||!attr(el,'href'))continue;
-    const lang=attr(el,'hreflang')!.toLowerCase(),url=normalizedUrl(attr(el,'href')!,at,opts.origin,true);
+        const lang=attr(el,'hreflang')!.toLowerCase(),url=normalizedUrl(attr(el,'href')!,effectiveBase,opts.origin,true);
     langs.set(lang,[...(langs.get(lang)??[]),url]);
   }
   p.hreflang=Object.fromEntries([...langs].sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>[k,sorted(v)]));
