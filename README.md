@@ -1,5 +1,7 @@
 # SEONova Guard
 
+**Next.js App Router:** [Try the runnable SEO regression demo](https://github.com/25mohit/seonova-guard-nextjs-demo). Fork or clone it, run `npm ci --ignore-scripts` and `npm test`, and see noindex, canonical and sitemap regressions detected by the published v0.1.1 CLI.
+
 [![npm version](https://img.shields.io/npm/v/%40seonova%2Fseo-guard)](https://www.npmjs.com/package/@seonova/seo-guard)
 
 **[View / install on npm](https://www.npmjs.com/package/@seonova/seo-guard)** · [Latest GitHub release](https://github.com/25mohit/seo-guard/releases/latest) · [Contribute](#contributing) · [Report an issue](https://github.com/25mohit/seo-guard/issues)
