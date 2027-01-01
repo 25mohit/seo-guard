@@ -226,6 +226,10 @@ export function compare(base:Snapshot,current:Snapshot,options:{allowPreviewNoin
     const seen=new Set<string>();
     for(const p of snap.pages){if(seen.has(p.path))throw new Error('Invalid '+name+' snapshot: duplicate route path '+p.path+'; keep one entry per path');seen.add(p.path)}
   }
+  let allowPreviewNoindex=false;
+  if(options.allowPreviewNoindex){
+    try{allowPreviewNoindex=originOf(base.origin)!==originOf(current.origin)}catch{allowPreviewNoindex=false}
+  }
   const findings:Finding[]=[];
   function issue(path:string,code:string,severity:Finding['severity'],before:unknown,after:unknown,message:string){findings.push({path,code,severity,before,after,message})}
   const currentPages=new Map(current.pages.map(p=>[p.path,p]));
@@ -235,7 +239,7 @@ export function compare(base:Snapshot,current:Snapshot,options:{allowPreviewNoin
     if(b.error||c.error){issue(path,'CAPTURE_ERROR','error',b.error??null,c.error??null,'Could not reliably compare this route');continue}
     if(b.status!==c.status)issue(path,'STATUS_CHANGED',c.status>=400||b.status>=200&&b.status<300&&!(c.status>=200&&c.status<300)?'error':'warning',b.status,c.status,'HTTP status changed');
     if(!eq(b.redirects,c.redirects)||b.finalPath!==c.finalPath)issue(path,'REDIRECT_CHANGED','warning',b.redirects,c.redirects,'Redirect chain or destination changed');
-    if(!b.noindex&&c.noindex&&!options.allowPreviewNoindex)issue(path,'NEW_NOINDEX','error',false,true,'Previously indexable route now has noindex');
+    if(!b.noindex&&c.noindex&&!allowPreviewNoindex)issue(path,'NEW_NOINDEX','error',false,true,'Previously indexable route now has noindex');
     if(!eq(b.canonical,c.canonical))issue(path,'CANONICAL_CHANGED','error',b.canonical,c.canonical,'Canonical changed');
     if(b.title!==c.title)issue(path,'TITLE_CHANGED',b.title&&!c.title?'error':'warning',b.title,c.title,'Page title changed');
     if(b.description!==c.description)issue(path,'DESCRIPTION_CHANGED',b.description&&!c.description?'error':'warning',b.description,c.description,'Meta description changed');
@@ -250,7 +254,7 @@ export function compare(base:Snapshot,current:Snapshot,options:{allowPreviewNoin
   for(const c of current.pages)if(!base.pages.some(b=>b.path===c.path)){
     if(c.error)issue(c.path,'CAPTURE_ERROR','error',null,c.error,'New route could not be captured');
     else if(c.status>=400)issue(c.path,'NEW_ROUTE_HTTP_ERROR','error',null,c.status,'New route returns an HTTP error');
-    else if(c.noindex&&!options.allowPreviewNoindex)issue(c.path,'NEW_ROUTE_NOINDEX','error',null,true,'New route has noindex; remove from monitored routes if intentional');
+    else if(c.noindex&&!allowPreviewNoindex)issue(c.path,'NEW_ROUTE_NOINDEX','error',null,true,'New route has noindex; remove from monitored routes if intentional');
   }
   if(base.sitemap||current.sitemap){
     const baseError=sitemapError(base.sitemap), currentError=sitemapError(current.sitemap);
