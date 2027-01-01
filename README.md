@@ -1,10 +1,12 @@
 # SEONova Guard
 
+**Next.js App Router:** [Try the runnable SEO regression demo](https://github.com/25mohit/seonova-guard-nextjs-demo). Fork or clone it, run `npm ci --ignore-scripts` and `npm test`, and see noindex, canonical and sitemap regressions detected by the published v0.1.1 CLI.
+
 [![npm version](https://img.shields.io/npm/v/%40seonova%2Fseo-guard)](https://www.npmjs.com/package/@seonova/seo-guard)
 
-**[View / install on npm](https://www.npmjs.com/package/@seonova/seo-guard)** · [Latest GitHub release](https://github.com/25mohit/seo-guard/releases/latest) · [Contribute](#contributing) · [Report an issue](https://github.com/25mohit/seo-guard/issues)
+**[View / install on npm](https://www.npmjs.com/package/@seonova/seo-guard)** · [npm v0.1.1 release](https://github.com/25mohit/seo-guard/releases/tag/v0.1.1) · [GitHub Marketplace Action](https://github.com/marketplace/actions/seonova-guard-seo-regression-check) · [Contribute](#contributing) · [Report an issue](https://github.com/25mohit/seo-guard/issues)
 
-**Try a reproducible CI demo:** [Download the v0.1.1 example ZIP](https://github.com/25mohit/seo-guard/releases/download/v0.1.1/seonova-guard-ci-example-v0.1.1-public.zip), extract it, enter `seo-guard-ci-example`, and run `npm ci --ignore-scripts` followed by `npm test` (Node.js 22.12+). The pinned example uses synthetic loopback servers; nine local scenarios passed, including both a broken preview (exit 1) and corrected preview (exit 0). It includes optional GitHub Actions templates, not a published Marketplace action.
+**Try a reproducible CI demo:** [Download the v0.1.1 example ZIP](https://github.com/25mohit/seo-guard/releases/download/v0.1.1/seonova-guard-ci-example-v0.1.1-public.zip), extract it, enter `seo-guard-ci-example`, and run `npm ci --ignore-scripts` followed by `npm test` (Node.js 22.12+). The pinned example uses synthetic loopback servers; nine local scenarios passed, including both a broken preview (exit 1) and corrected preview (exit 0). This ZIP includes optional GitHub Actions templates; the separately released Action is available on [GitHub Marketplace](https://github.com/marketplace/actions/seonova-guard-seo-regression-check).
 
 **Catch SEO regressions before you deploy.**
 
@@ -116,13 +118,13 @@ If you would like to collaborate on a task, describe the part you can contribute
 
 ## Reusable GitHub Action
 
-The repository also contains a composite action, **SEONova Guard - SEO Regression Check**. It builds the exact source at the action ref using its lockfile, so it does not republish or implicitly install a newer CLI release. Use a reviewed immutable commit SHA instead of the placeholder below.
+The repository also contains a composite action, **SEONova Guard - SEO Regression Check**. It builds the exact source at the action ref using its lockfile, so it does not republish or implicitly install a newer CLI release. The [Marketplace Action release](https://github.com/25mohit/seo-guard/releases/tag/action-v1.0.0) is available at `action-v1.0.0`; pin its reviewed immutable commit SHA as in the example below.
 
 Prerequisites: a checked-out project, Node.js 22.12+ and npm on a runner with Bash (Linux or macOS), a deployed authorized site, a reviewed baseline and route configuration in the project workspace.
 
 ```yaml
 - name: Compare the deployed preview
-  uses: 25mohit/seo-guard@<reviewed-action-commit-sha>
+  uses: 25mohit/seo-guard@aacade17d4d75d86678c444c87c5d5a2ded31bcc # action-v1.0.0
   with:
     origin: https://preview.example.com
     config: seo-guard.json
@@ -133,7 +135,7 @@ Prerequisites: a checked-out project, Node.js 22.12+ and npm on a runner with Ba
 
 The action preserves the CLI's pass/fail behavior (exit 0/1/2). It sends no credentials and requires no GitHub write permissions. Both JSON input files must resolve to regular files inside the calling workspace. The origin must be HTTP(S) without credentials, a path, query or fragment. No output file or baseline is overwritten. The preview-noindex allowance is intentionally explicit; it does not hide canonical changes and a same-origin check cannot use it. Keep `allowPreviewNoindex` disabled in the config unless intended as well.
 
-Run this only in a trusted workflow with the narrowest permissions and explicitly authorized target URLs. Do not pass untrusted PR text as an origin or use `pull_request_target` to check out and execute untrusted code. Guard output can contain metadata from the checked public pages; avoid URLs with secrets, private routes, or snapshots of sensitive content. The action is not yet listed in GitHub Marketplace.
+Run this only in a trusted workflow with the narrowest permissions and explicitly authorized target URLs. Do not pass untrusted PR text as an origin or use `pull_request_target` to check out and execute untrusted code. Guard output can contain metadata from the checked public pages; avoid URLs with secrets, private routes, or snapshots of sensitive content. The action is published on [GitHub Marketplace](https://github.com/marketplace/actions/seonova-guard-seo-regression-check). The npm version remains independent of the Action release.
 
 ## Contributors
 
