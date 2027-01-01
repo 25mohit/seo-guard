@@ -27,6 +27,9 @@ test('detect new noindex, permit explicit preview exception, retain canonical ch
  assert.equal(compare(b,c,{allowPreviewNoindex:true}).errors,0);
  const leak=snap(parse(html(preview+'/'),preview),preview);
  assert.equal(compare(b,leak,{allowPreviewNoindex:true}).errors,1);
+ const sameOriginNoindex=snap(parse(html(production+'/','<meta name="robots" content="noindex">')));
+ assert.equal(compare(b,sameOriginNoindex,{allowPreviewNoindex:true}).findings[0].code,'NEW_NOINDEX');
+ assert.equal(compare(b,sameOriginNoindex,{allowPreviewNoindex:true}).errors,1);
 });
 test('removed schema and invalid JSON-LD fail; title edits warn',()=>{
  const b=snap(parse(html()));
