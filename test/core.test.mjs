@@ -27,6 +27,15 @@ test('detect new noindex, permit explicit preview exception, retain canonical ch
  assert.equal(compare(b,c,{allowPreviewNoindex:true}).errors,0);
  const leak=snap(parse(html(preview+'/'),preview),preview);
  assert.equal(compare(b,leak,{allowPreviewNoindex:true}).errors,1);
+ const sameOrigin=snap(parse(html(production+'/','<meta name="robots" content="noindex">'),production),production);
+ const sameRes=compare(b,sameOrigin,{allowPreviewNoindex:true});
+ assert.equal(sameRes.errors,1);
+ assert.ok(sameRes.findings.some(f=>f.code==='NEW_NOINDEX'&&f.severity==='error'));
+ const sameNormalized={...sameOrigin,origin:'HTTPS://EXAMPLE.COM/'};
+ assert.ok(compare(b,sameNormalized,{allowPreviewNoindex:true}).findings.some(f=>f.code==='NEW_NOINDEX'&&f.severity==='error'));
+ const sameNewRoute=snap(extractPage(html(production+'/new','<meta name="robots" content="noindex">'),{origin:production,path:'/new',status:200}),production);
+ const newRouteRes=compare(b,{...b,pages:[...b.pages,...sameNewRoute.pages]},{allowPreviewNoindex:true});
+ assert.ok(newRouteRes.findings.some(f=>f.code==='NEW_ROUTE_NOINDEX'&&f.severity==='error'));
 });
 test('removed schema and invalid JSON-LD fail; title edits warn',()=>{
  const b=snap(parse(html()));
