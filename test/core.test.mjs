@@ -13,6 +13,45 @@ test('safe config validation and deduplication',()=>{
 });
 test('parse canonical, schema, metadata, headings and robots',()=>{
  const p=parse(html(undefined,'<meta name="robots" content="index, follow"><meta name="googlebot" content="NOINDEX">'));
+
+test('relative canonical and hreflang use the effective base URL',()=>{
+ const source='<base href="/old-section/"><link rel="canonical" href="article"><link rel="alternate" hreflang="en" href="en/article">';
+ const before=extractPage(source,{origin:production,path:'/page',status:200,finalUrl:production+'/page'});
+
+ const changed='<base href="/new-section/"><link rel="canonical" href="article"><link rel="alternate" hreflang="en" href="en/article">';
+ const after=extractPage(changed,{origin:production,path:'/page',status:200,finalUrl:production+'/page'});
+
+ assert.deepEqual(before.canonical,[production+'/old-section/article']);
+ assert.deepEqual(after.canonical,[production+'/new-section/article']);
+ assert.deepEqual(after.hreflang,{en:[production+'/new-section/en/article']});
+
+ const codes=compare(snap(before),snap(after)).findings.map(f=>f.code);
+ assert.ok(codes.includes('CANONICAL_CHANGED'));
+ assert.ok(codes.includes('HREFLANG_CHANGED'));
+});
+
+test('only the first base href is used',()=>{
+ const source='<base href="/first/"><base href="/second/"><link rel="canonical" href="article">';
+ const page=extractPage(source,{origin:production,path:'/page',status:200,finalUrl:production+'/page'});
+
+ assert.deepEqual(page.canonical,[production+'/first/article']);
+});
+
+test('absolute canonical and hreflang URLs remain unchanged with a base URL',()=>{
+ const source='<base href="https://cdn.example.org/assets/"><link rel="canonical" href="https://canonical.example.net/page"><link rel="alternate" hreflang="fr" href="https://fr.example.net/page">';
+ const page=extractPage(source,{origin:production,path:'/page',status:200,finalUrl:production+'/page'});
+
+ assert.deepEqual(page.canonical,['https://canonical.example.net/page']);
+ assert.deepEqual(page.hreflang,{fr:['https://fr.example.net/page']});
+});
+
+test('relative canonical and hreflang fall back to final URL without a base element',()=>{
+ const source='<link rel="canonical" href="article"><link rel="alternate" hreflang="en" href="en/article">';
+ const page=extractPage(source,{origin:production,path:'/original',status:200,finalUrl:production+'/final/page'});
+
+ assert.deepEqual(page.canonical,[production+'/final/article']);
+ assert.deepEqual(page.hreflang,{en:[production+'/final/en/article']});
+});
  assert.equal(p.title,'Home');assert.equal(p.description,'Welcome');assert.deepEqual(p.canonical,[production+'/']);assert.deepEqual(p.schema,['WebSite']);assert.equal(p.noindex,true);assert.deepEqual(p.h1,['Welcome']);
 });
 test('headers respect agent-specific noindex',()=>{
