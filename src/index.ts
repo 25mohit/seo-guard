@@ -43,6 +43,8 @@ function pathAt(value: string, origin: string): string {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\') || /[\x00-\x1f]/.test(value)) throw new Error('Expected an origin-relative path: ' + value);
   const u = new URL(value, origin);
   if (u.origin !== origin || u.hash) throw new Error('Path must remain on its origin and contain no fragment: ' + value);
+  // Dot-segment normalization must not turn a path into an authority reference.
+  if (u.pathname.startsWith('//')) throw new Error('Expected an origin-relative path after normalization: ' + value);
   return u.pathname + u.search;
 }
 export function validateConfig(c: Config): Required<Pick<Config,'origin'|'paths'|'timeoutMs'|'maxBytes'|'concurrency'|'allowPreviewNoindex'>> & Pick<Config,'sitemap'|'robots'> {
@@ -149,7 +151,9 @@ async function readBounded(r:Response,maxBytes:number):Promise<string>{
   } finally {await reader.cancel().catch(()=>{});reader.releaseLock();}
 }
 async function get(origin:string,path:string,timeoutMs:number,maxBytes:number) {
-  let url=new URL(path,origin).href;const redirects:string[]=[];const seen=new Set<string>();
+  const initial=new URL(path,origin);
+  if(initial.origin!==origin || initial.username || initial.password)throw new Error('Request path must remain on its origin');
+  let url=initial.href;const redirects:string[]=[];const seen=new Set<string>();
   const signal=AbortSignal.timeout(timeoutMs);
   for(let hop=0;hop<=5;hop++){
     if(seen.has(url))throw new Error('Redirect loop');seen.add(url);
