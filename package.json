@@ -1,6 +1,6 @@
 {
   "name": "@seonova/seo-guard",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Local-first SEO regression testing for CI: compare HTML, HTTP, canonical, noindex, sitemap and structured data before deploying.",
   "type": "module",
   "license": "MIT",
